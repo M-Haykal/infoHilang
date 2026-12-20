@@ -278,7 +278,7 @@
             <div class="flex flex-col items-center md:items-start space-y-3">
                 <h4 class="text-white font-bold text-lg mb-2">Tautan Cepat</h4>
                 <a href="#" class="hover:text-blue-400 transition font-medium">Tentang Kami</a>
-                <a href="#" class="hover:text-blue-400 transition font-medium">Kebijakan Privasi</a>
+                <a href="{{ route('privacy-policy') }}" class="hover:text-blue-400 transition font-medium">Kebijakan Privasi</a>
                 <a href="#" class="hover:text-blue-400 transition font-medium">Syarat & Ketentuan</a>
             </div>
 

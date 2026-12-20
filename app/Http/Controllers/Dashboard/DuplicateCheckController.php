@@ -35,7 +35,7 @@ class DuplicateCheckController extends Controller
                 'fields' => ['nama_hewan', 'jenis_hewan', 'ras', 'warna', 'umur', 'ciri_ciri'],
                 'image_weight' => 0.75,
                 'threshold' => 78,
-                'route' => 'form-hewan-hilang.store'
+                'route' => 'form-hewan-hilang.detail'
             ],
             'barang' => [
                 'model' => BarangHilang::class,

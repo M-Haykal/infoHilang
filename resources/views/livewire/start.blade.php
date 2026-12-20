@@ -370,6 +370,9 @@
                         <div class="flex items-center gap-2">
                             <i class="fa-solid fa-shield-halved"></i> Privasi Terjaga
                         </div>
+                        <a href="{{ route('privacy-policy') }}" class="underline hover:text-white transition">
+                            Kebijakan Privasi
+                        </a>
                     </div>
                 </div>
             </div>

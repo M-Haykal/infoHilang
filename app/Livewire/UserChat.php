@@ -24,7 +24,14 @@ class UserChat extends Component
         if (auth()->check()) {
             $this->sessionId = 'user_' . auth()->id();
             $this->loadMessages();
+            return;
         }
+
+        // Guest mendapat identitas stabil dari cookie server agar tidak tercampur
+        // ketika localStorage belum selesai diinisialisasi.
+        $this->sessionId = request()->cookie('customer_chat_session_id') ?: Str::uuid()->toString();
+        cookie()->queue(cookie('customer_chat_session_id', $this->sessionId, 60 * 24 * 30, httpOnly: true, sameSite: 'lax'));
+        $this->loadMessages();
 
         // Dispatch init-session selalu (guest akan mendapatkan session dari localStorage)
         $this->dispatch('init-session');
@@ -67,6 +74,19 @@ class UserChat extends Component
     }
 
     /**
+     * Fallback realtime untuk guest dan saat Reverb tidak tersedia.
+     */
+    public function pollMessages(): void
+    {
+        $previousCount = count($this->messages);
+        $this->loadMessages();
+
+        if (count($this->messages) > $previousCount) {
+            $this->dispatch('scroll-to-bottom');
+        }
+    }
+
+    /**
      * Send a message.
      */
     public function sendMessage(): void
@@ -79,6 +99,10 @@ class UserChat extends Component
         if (!auth()->check() && (!$this->sessionId || str_starts_with($this->sessionId, 'user_'))) {
             $this->sessionId = Str::uuid()->toString();
             $this->dispatch('store-session', sessionId: $this->sessionId);
+        }
+
+        if (!auth()->check()) {
+            cookie()->queue(cookie('customer_chat_session_id', $this->sessionId, 60 * 24 * 30, httpOnly: true, sameSite: 'lax'));
         }
 
         $chatMessage = CustomerChatMessage::create([
@@ -137,7 +161,7 @@ class UserChat extends Component
     {
         return [
             // . prefix karena event menggunakan broadcastAs()
-            "echo-private:chat.admin,.NewCustomerChatMessage" => 'handleIncomingMessage',
+            "echo-private:chat.admin,.new-customer-chat-message" => 'handleIncomingMessage',
         ];
     }
 

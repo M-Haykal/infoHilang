@@ -8,6 +8,8 @@ use Illuminate\Validation\ValidationException;
 use Mews\Purifier\Facades\Purifier;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
+use App\Models\LaporanDitemukan;
+use App\Models\AuditLog;
 
 class MissingStuffService
 {
@@ -36,8 +38,24 @@ class MissingStuffService
 
     public function update(Request $request, BarangHilang $barangHilang)
     {
+        $oldStatus = $barangHilang->status;
         $validated = $this->validateRequest($request, $barangHilang->id);
-        return $this->saveData($request, $barangHilang, $validated);
+        $this->validateStatusChange($validated['status'], $barangHilang);
+        $report = $this->saveData($request, $barangHilang, $validated);
+        if ($oldStatus !== $report->status) {
+            AuditLog::create(['user_id' => auth()->id(), 'action' => 'report_status_changed', 'auditable_type' => BarangHilang::class, 'auditable_id' => $report->id, 'old_value' => $oldStatus, 'new_value' => $report->status]);
+        }
+        return $report;
+    }
+
+    private function validateStatusChange(string $status, BarangHilang $report): void
+    {
+        if ($status === 'Ditemukan' && ! LaporanDitemukan::where('foundable_type', BarangHilang::class)
+            ->where('foundable_id', $report->id)
+            ->where('is_confirmed', true)
+            ->exists()) {
+            throw ValidationException::withMessages(['status' => 'Status Ditemukan harus melalui laporan penemuan yang telah dikonfirmasi.']);
+        }
     }
 
     public function destroy(BarangHilang $barangHilang)

@@ -31,6 +31,47 @@
                 </div>
             </div>
 
+            <section class="bg-white rounded-xl shadow-md p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-dark">Ringkasan Status Laporan</h2>
+                    <a href="{{ route('missing') }}" class="text-sm text-primary hover:underline">Lihat semua</a>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="rounded-lg bg-danger/10 p-4">
+                        <p class="text-sm text-netral-500">Masih Hilang</p>
+                        <p class="text-2xl font-bold text-danger">{{ $statusCounts['Hilang'] ?? 0 }}</p>
+                    </div>
+                    <div class="rounded-lg bg-success/10 p-4">
+                        <p class="text-sm text-netral-500">Ditemukan</p>
+                        <p class="text-2xl font-bold text-success">{{ $statusCounts['Ditemukan'] ?? 0 }}</p>
+                    </div>
+                    <div class="rounded-lg bg-netral-100 p-4">
+                        <p class="text-sm text-netral-500">Ditutup</p>
+                        <p class="text-2xl font-bold text-dark">{{ $statusCounts['Ditutup'] ?? 0 }}</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-xl shadow-md p-5">
+                <h2 class="text-xl font-semibold text-dark mb-4">Laporan Terbaru</h2>
+                <div class="divide-y divide-netral-100">
+                    @forelse ($recentReports as $report)
+                        <a href="{{ $report->report_type === 'orang' ? route('form-orang-hilang.detail', $report) : ($report->report_type === 'hewan' ? route('form-hewan-hilang.detail', $report) : route('form-barang-hilang.detail', $report)) }}"
+                            class="flex items-center justify-between gap-4 py-3 hover:bg-netral-50 px-2 rounded-lg">
+                            <div>
+                                <p class="font-medium text-dark">{{ $report->report_name }}</p>
+                                <p class="text-xs text-netral-500">{{ ucfirst($report->report_type) }} · {{ $report->created_at?->format('d M Y') }}</p>
+                            </div>
+                            <span class="text-xs rounded-full px-3 py-1 {{ $report->status === 'Ditemukan' ? 'bg-success text-white' : ($report->status === 'Ditutup' ? 'bg-netral-200 text-dark' : 'bg-danger text-white') }}">
+                                {{ $report->status }}
+                            </span>
+                        </a>
+                    @empty
+                        <p class="text-sm text-netral-500 py-3">Belum ada laporan.</p>
+                    @endforelse
+                </div>
+            </section>
+
             <section class="menu-laporan mx-auto" data-aos="fade-up" data-aos-duration="600" data-aos-delay="100"
                 id="menu-report">
                 <h2 class="text-2xl font-semibold text-dark mb-6">Buat Laporan Kehilangan Baru</h2>
@@ -96,6 +137,35 @@
                     <p class="text-2xl font-bold text-danger">{{ $missingAnimals }}</p>
                 </div>
             </div>
+
+            <section class="bg-white rounded-xl shadow-md p-5 mt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-dark">Status Seluruh Laporan</h2>
+                    <a href="{{ route('admin.report') }}" class="text-sm text-primary hover:underline">Kelola laporan</a>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="rounded-lg bg-danger/10 p-4"><p class="text-sm text-netral-500">Masih Hilang</p><p class="text-2xl font-bold text-danger">{{ $statusCounts['Hilang'] ?? 0 }}</p></div>
+                    <div class="rounded-lg bg-success/10 p-4"><p class="text-sm text-netral-500">Ditemukan</p><p class="text-2xl font-bold text-success">{{ $statusCounts['Ditemukan'] ?? 0 }}</p></div>
+                    <div class="rounded-lg bg-netral-100 p-4"><p class="text-sm text-netral-500">Ditutup</p><p class="text-2xl font-bold text-dark">{{ $statusCounts['Ditutup'] ?? 0 }}</p></div>
+                </div>
+            </section>
+
+            <section class="bg-white rounded-xl shadow-md p-5 mt-6">
+                <h2 class="text-xl font-semibold text-dark mb-4">Laporan Terbaru</h2>
+                <div class="divide-y divide-netral-100">
+                    @forelse ($recentReports as $report)
+                        <div class="flex items-center justify-between gap-4 py-3">
+                            <div>
+                                <p class="font-medium text-dark">{{ $report->report_name }}</p>
+                                <p class="text-xs text-netral-500">{{ ucfirst($report->report_type) }} · {{ $report->created_at?->format('d M Y') }}</p>
+                            </div>
+                            <span class="text-xs rounded-full px-3 py-1 {{ $report->status === 'Ditemukan' ? 'bg-success text-white' : ($report->status === 'Ditutup' ? 'bg-netral-200 text-dark' : 'bg-danger text-white') }}">{{ $report->status }}</span>
+                        </div>
+                    @empty
+                        <p class="text-sm text-netral-500 py-3">Belum ada laporan.</p>
+                    @endforelse
+                </div>
+            </section>
 
             <section class="menu-admin mx-auto" data-aos="fade-up" id="admin-charts">
                 {{-- Chart Section --}}

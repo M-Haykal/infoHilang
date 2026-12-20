@@ -100,6 +100,7 @@ Route::get('/sitemap.xml', function () {
 
 Route::get('/daftar-laporan', ListMissing::class)->name('list-missing');
 Route::get('/', Start::class)->name('start');
+Route::view('/kebijakan-privasi', 'privacy-policy')->name('privacy-policy');
 Route::get('/laporan-{type}/{slug}', DetailMissing::class)->name('detail-missing');
 Route::get('/artikel', ListBlog::class)->name('list-blog');
 Route::get('/artikel/{slug}', DetailBlog::class)->name('detail-blog');
@@ -226,6 +227,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/customer-chats', [\App\Http\Controllers\Admin\CustomerChatController::class, 'index'])->name('admin.customer-chats.index');
         Route::get('/customer-chats/{identifier}', [\App\Http\Controllers\Admin\CustomerChatController::class, 'show'])->name('admin.customer-chats.show');
         Route::post('/customer-chats/{identifier}/reply', [\App\Http\Controllers\Admin\CustomerChatController::class, 'reply'])->name('admin.customer-chats.reply');
+        Route::get('/audit-logs', [\App\Http\Controllers\Admin\AuditLogController::class, 'index'])->name('admin.audit-logs');
     });
 
     Route::middleware(CheckRole::class.':developer')->prefix('developer')->group(function () {

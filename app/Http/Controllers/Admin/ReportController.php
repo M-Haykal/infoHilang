@@ -26,7 +26,7 @@ class ReportController extends Controller
     {
         // Helper untuk build query dengan nama kolom yang DINAMIS
         $buildQuery = function($model, $nameColumn, $typeLabel) use ($request) {
-            $query = $model->select('id', 'slug', $nameColumn . ' as nama', 'created_at');
+            $query = $model->select('id', 'slug', $nameColumn . ' as nama', 'status', 'created_at');
             
             // Filter tanggal di level query (lebih efisien)
             if ($request->filled('start_date') && $request->filled('end_date')) {
@@ -34,6 +34,10 @@ class ReportController extends Controller
                     Carbon::parse($request->start_date)->startOfDay(),
                     Carbon::parse($request->end_date)->endOfDay()
                 ]);
+            }
+
+            if ($request->filled('status') && $request->status !== 'all') {
+                $query->where('status', $request->status);
             }
             
             return $query->get()->map(function ($item) use ($typeLabel) {

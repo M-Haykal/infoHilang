@@ -11,6 +11,8 @@ use Mews\Purifier\Facades\Purifier;
 use App\Services\DuplicateDetectionService;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
+use App\Models\LaporanDitemukan;
+use App\Models\AuditLog;
 
 class MissingPersonService
 {
@@ -39,8 +41,24 @@ class MissingPersonService
 
     public function update(Request $request, OrangHilang $orangHilang)
     {
+        $oldStatus = $orangHilang->status;
         $validated = $this->validateRequest($request, $orangHilang->id);
-        return $this->saveData($request, $orangHilang, $validated);
+        $this->validateStatusChange($validated['status'], $orangHilang);
+        $report = $this->saveData($request, $orangHilang, $validated);
+        if ($oldStatus !== $report->status) {
+            AuditLog::create(['user_id' => auth()->id(), 'action' => 'report_status_changed', 'auditable_type' => OrangHilang::class, 'auditable_id' => $report->id, 'old_value' => $oldStatus, 'new_value' => $report->status]);
+        }
+        return $report;
+    }
+
+    private function validateStatusChange(string $status, OrangHilang $report): void
+    {
+        if ($status === 'Ditemukan' && ! LaporanDitemukan::where('foundable_type', OrangHilang::class)
+            ->where('foundable_id', $report->id)
+            ->where('is_confirmed', true)
+            ->exists()) {
+            throw ValidationException::withMessages(['status' => 'Status Ditemukan harus melalui laporan penemuan yang telah dikonfirmasi.']);
+        }
     }
 
     public function destroy(OrangHilang $orangHilang)

@@ -11,6 +11,8 @@ use Mews\Purifier\Facades\Purifier;
 use App\Services\DuplicateDetectionService;
 use Illuminate\Support\Facades\Auth;
 use App\Models\User;
+use App\Models\LaporanDitemukan;
+use App\Models\AuditLog;
 
 class MissingAnimalService
 {
@@ -39,8 +41,24 @@ class MissingAnimalService
 
     public function update(Request $request, HewanHilang $hewanHilang)
     {
+        $oldStatus = $hewanHilang->status;
         $validated = $this->validateRequest($request, $hewanHilang->id);
-        return $this->saveData($request, $hewanHilang, $validated);
+        $this->validateStatusChange($validated['status'], $hewanHilang);
+        $report = $this->saveData($request, $hewanHilang, $validated);
+        if ($oldStatus !== $report->status) {
+            AuditLog::create(['user_id' => auth()->id(), 'action' => 'report_status_changed', 'auditable_type' => HewanHilang::class, 'auditable_id' => $report->id, 'old_value' => $oldStatus, 'new_value' => $report->status]);
+        }
+        return $report;
+    }
+
+    private function validateStatusChange(string $status, HewanHilang $report): void
+    {
+        if ($status === 'Ditemukan' && ! LaporanDitemukan::where('foundable_type', HewanHilang::class)
+            ->where('foundable_id', $report->id)
+            ->where('is_confirmed', true)
+            ->exists()) {
+            throw ValidationException::withMessages(['status' => 'Status Ditemukan harus melalui laporan penemuan yang telah dikonfirmasi.']);
+        }
     }
 
     public function destroy(HewanHilang $hewanHilang)

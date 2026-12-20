@@ -13,6 +13,7 @@ class FormReportFound extends Component
     use WithFileUploads;
 
     public $showReportModal = false;
+    public $contextTitle = '';
 
     public $nama_penemu;
     public $kontak_penemu;
@@ -37,22 +38,31 @@ class FormReportFound extends Component
     protected function rules()
     {
         return [
-            'nama_penemu' => 'nullable|string|max:255',
-            'kontak_penemu' => 'nullable|string|max:20',
+            'nama_penemu' => $this->laporAnonim ? 'nullable|string|max:255' : 'required|string|max:255',
+            'kontak_penemu' => $this->laporAnonim ? 'nullable|string|max:20' : 'required|string|max:20',
             'lokasi_ditemukan' => 'required|string|max:255',
             'keterangan' => 'nullable|string',
             'tanggal_ditemukan' => 'nullable|date',
             'bukti_ditemukan' => 'nullable|array|max:3',
             'bukti_ditemukan.*' => 'nullable|image|max:5120',
+            'foundable_id' => 'required|integer',
+            'foundable_type' => 'required|string',
         ];
     }
 
     // ✅ CARA 1: Menggunakan PHP 8 Attribute (Recommended untuk LW 3.6)
     #[On('openReportModal')]
-    public function openReportModal($id = null, $type = null)
+    public function openReportModal($id = null, $type = null, $title = null)
     {
+        $this->resetValidation();
+        $this->reset(['nama_penemu', 'kontak_penemu', 'lokasi_ditemukan', 'keterangan', 'tanggal_ditemukan', 'bukti_ditemukan', 'laporAnonim']);
+        if (auth()->check()) {
+            $this->nama_penemu = auth()->user()->name;
+            $this->kontak_penemu = auth()->user()->phone ?? null;
+        }
         $this->foundable_id = $id;
         $this->foundable_type = $type;
+        $this->contextTitle = $title;
         $this->showReportModal = true;
     }
 

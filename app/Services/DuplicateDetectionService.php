@@ -30,6 +30,11 @@ class DuplicateDetectionService
         }
 
         $modelClass = $this->modelMap[$type];
+        $nameColumn = match ($type) {
+            'orang' => 'nama_orang',
+            'hewan' => 'nama_hewan',
+            'barang' => 'nama_barang',
+        };
 
         // Prepare NEW report data
         $newData = [
@@ -52,13 +57,23 @@ class DuplicateDetectionService
             }
         }
 
-        // Get existing reports to compare
-        // To optimize, we could filter by some basic criteria like category or region, 
-        // but for now we'll check recent reports with status 'Hilang'
+        // Ambil kandidat laporan aktif. Kandidat difilter berdasarkan nama
+        // terlebih dahulu agar laporan lama tetap ditemukan tanpa mengirim
+        // seluruh database ke Gemini.
         $existingReports = $modelClass::where('status', 'Hilang')
+            ->where(function ($query) use ($newData, $nameColumn) {
+                $name = trim($newData['name']);
+                $query->where($nameColumn, 'like', '%' . $name . '%');
+            })
             ->latest()
-            ->limit(10) // Limit comparison to most recent to save resources
+            ->limit(50)
             ->get();
+
+        // Jika nama benar-benar berbeda, tetap gunakan kandidat terbaru agar
+        // typo atau nama panggilan masih bisa diperiksa AI.
+        if ($existingReports->isEmpty()) {
+            $existingReports = $modelClass::where('status', 'Hilang')->latest()->limit(20)->get();
+        }
 
         $highest = 0;
         $best = null;

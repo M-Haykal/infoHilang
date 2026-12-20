@@ -34,6 +34,7 @@ class MissingPersonController extends Controller
 
     public function printPdf(OrangHilang $orangHilang)
     {
+        $this->ensureOwner($orangHilang);
         $kontakList = collect($orangHilang->kontak)
             ->reject(fn($v, $k) => $k === 'tes')
             ->map(fn($v, $k) => ucfirst($k) . ': ' . $v)
@@ -49,6 +50,7 @@ class MissingPersonController extends Controller
 
     public function show(OrangHilang $orangHilang)
     {
+        $this->ensureOwner($orangHilang);
         $orangHilang->load([
             'comentars.user',
             'comentars.replies.user'
@@ -84,6 +86,7 @@ class MissingPersonController extends Controller
 
     public function edit(OrangHilang $orangHilang)
     {
+        $this->ensureOwner($orangHilang);
         $userId = Auth::id();
         $characteristics = ['Tinggi Badan', 'Berat Badan', 'Warna Rambut', 'Warna Kulit', 'Bentuk Wajah', 'Tanda Lahir'];
         $contacts = ['Nomor Telepon', 'Nomor WhatsApp', 'Alamat Email', 'Instagram', 'Facebook', 'Twitter'];
@@ -93,6 +96,7 @@ class MissingPersonController extends Controller
 
     public function update(Request $request, OrangHilang $orangHilang)
     {
+        $this->ensureOwner($orangHilang);
         $this->missingPersonService->update($request, $orangHilang);
         // dd($request->all());
         return redirect()->back()->with('success', 'Data laporan orang hilang berhasil diperbarui!');
@@ -100,7 +104,13 @@ class MissingPersonController extends Controller
 
     public function destroy(OrangHilang $orangHilang)
     {
+        $this->ensureOwner($orangHilang);
         $this->missingPersonService->destroy($orangHilang);
         return redirect()->back()->with('success', 'Laporan orang hilang berhasil dihapus!');
+    }
+
+    private function ensureOwner(OrangHilang $orangHilang): void
+    {
+        abort_unless($orangHilang->user_id === Auth::id(), 403);
     }
 }

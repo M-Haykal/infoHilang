@@ -26,6 +26,16 @@
                 </div>
 
                 <div class="flex items-center gap-2">
+                    <label class="text-sm text-netral-600">Status:</label>
+                    <select id="filterStatus" class="border rounded px-3 py-2 text-sm w-40">
+                        <option value="all">Semua Status</option>
+                        <option value="Hilang">Hilang</option>
+                        <option value="Ditemukan">Ditemukan</option>
+                        <option value="Ditutup">Ditutup</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2">
                     <label class="text-sm text-netral-600">Dari:</label>
                     <input type="date" id="startDate" class="border rounded px-3 py-2 text-sm">
                 </div>
@@ -55,6 +65,7 @@
                         <th class="text-left py-3 px-4 text-sm font-semibold text-netral-700">No</th>
                         <th class="text-left py-3 px-4 text-sm font-semibold text-netral-700">Nama</th>
                         <th class="text-left py-3 px-4 text-sm font-semibold text-netral-700">Kategori</th>
+                        <th class="text-left py-3 px-4 text-sm font-semibold text-netral-700">Status</th>
                         <th class="text-left py-3 px-4 text-sm font-semibold text-netral-700">Tanggal Laporan</th>
                         <th class="text-left py-3 px-4 text-sm font-semibold text-netral-700">Aksi</th>
                     </tr>
@@ -86,6 +97,7 @@
                     },
                     data: function(d) {
                         d.kategori = $('#filterKategori').val();
+                        d.status = $('#filterStatus').val();
                         d.start_date = $('#startDate').val();
                         d.end_date = $('#endDate').val();
                     },
@@ -110,6 +122,18 @@
                         name: 'type'
                     },
                     {
+                        data: 'status',
+                        name: 'status',
+                        render: function(data) {
+                            const styles = {
+                                'Hilang': 'bg-red-100 text-red-700',
+                                'Ditemukan': 'bg-green-100 text-green-700',
+                                'Ditutup': 'bg-gray-100 text-gray-700'
+                            };
+                            return `<span class="px-2 py-1 rounded-full text-xs font-semibold ${styles[data] || 'bg-gray-100 text-gray-700'}">${data || '-'}</span>`;
+                        }
+                    },
+                    {
                         data: 'created_at',
                         name: 'created_at'
                     },
@@ -122,7 +146,7 @@
                 ],
                 pageLength: 10,
                 order: [
-                    [3, 'desc']
+                    [4, 'desc']
                 ]
             });
 
@@ -134,6 +158,7 @@
             // Reset Button
             $('#btnReset').click(function() {
                 $('#filterKategori').val('all');
+                $('#filterStatus').val('all');
                 $('#startDate').val('');
                 $('#endDate').val('');
                 table.draw();

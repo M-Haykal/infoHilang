@@ -6,6 +6,7 @@ use App\Events\NewCustomerChatMessage;
 use App\Http\Controllers\Controller;
 use App\Models\CustomerChatMessage;
 use App\Models\User;
+use App\Models\AuditLog;
 use Illuminate\Http\Request;
 
 class CustomerChatController extends Controller
@@ -15,10 +16,17 @@ class CustomerChatController extends Controller
      */
     public function index()
     {
-        $conversations = CustomerChatMessage::getConversationsList();
+        $allConversations = CustomerChatMessage::getConversationsList();
+        $perPage = 15;
+        $currentPage = max(1, (int) request('page', 1));
+        $totalPages = max(1, (int) ceil(count($allConversations) / $perPage));
+        $currentPage = min($currentPage, $totalPages);
+        $conversations = array_slice($allConversations, ($currentPage - 1) * $perPage, $perPage);
         $totalUnread = CustomerChatMessage::countUnreadConversations();
 
-        return view('dashboard.pages.admin.customer-chats', compact('conversations', 'totalUnread'));
+        return view('dashboard.pages.admin.customer-chats', compact(
+            'conversations', 'totalUnread', 'currentPage', 'totalPages'
+        ));
     }
 
     /**
@@ -57,6 +65,10 @@ class CustomerChatController extends Controller
         ->oldest()
         ->get();
 
+        if ($request->expectsJson()) {
+            return response()->json(['messages' => $messages]);
+        }
+
         return view('dashboard.pages.admin.customer-chat-show', compact('messages', 'conversationName', 'identifier', 'userId', 'sessionId'));
     }
 
@@ -88,6 +100,14 @@ class CustomerChatController extends Controller
             'message' => $validated['message'],
             'sender_type' => 'admin',
             'is_read' => true, // Admin message, auto read
+        ]);
+
+        AuditLog::create([
+            'user_id' => auth()->id(),
+            'action' => 'customer_chat_reply_sent',
+            'auditable_type' => CustomerChatMessage::class,
+            'auditable_id' => $chatMessage->id,
+            'metadata' => ['conversation' => $identifier],
         ]);
 
         // Broadcast event

@@ -80,6 +80,11 @@
                                         'label' => 'Manajemen User',
                                     ],
                                     [
+                                        'route' => 'admin.audit-logs',
+                                        'icon' => 'fa-solid fa-clock-rotate-left',
+                                        'label' => 'Audit Log',
+                                    ],
+                                    [
                                         'route' => 'admin.settings',
                                         'icon' => 'fa-solid fa-gear',
                                         'label' => 'Pengaturan Sistem',
@@ -98,7 +103,8 @@
                             @foreach ($adminMenus as $menu)
                                 @php
                                     $isActive = request()->routeIs($menu['route'] . '*');
-                                    $badgeCount = isset($menu['badge']) && $menu['badge'] ? ($menu['badge_count'] ?? 0) : 0;
+                                    $badgeCount =
+                                        isset($menu['badge']) && $menu['badge'] ? $menu['badge_count'] ?? 0 : 0;
                                 @endphp
 
                                 <li>
@@ -112,7 +118,8 @@
                                         <span class="tracking-wide flex-1">{{ $menu['label'] }}</span>
 
                                         @if ($badgeCount > 0)
-                                            <span class="bg-danger text-white text-[10px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">
+                                            <span
+                                                class="bg-danger text-white text-[10px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">
                                                 {{ $badgeCount > 9 ? '9+' : $badgeCount }}
                                             </span>
                                         @endif
@@ -300,6 +307,7 @@
                     const data = await response.json();
 
                     if (data.isDuplicate) {
+                        form.dataset.duplicateBlocked = 'true';
                         resultDiv.className =
                             'mt-8 p-6 bg-red-50 border border-red-200 rounded-2xl shadow-sm';
                         let html = `
@@ -328,6 +336,7 @@
                         html += `</div></div>`;
                         resultDiv.innerHTML = html;
                     } else if (data.similarity >= 50) {
+                        form.dataset.duplicateBlocked = 'false';
                         resultDiv.className =
                             'mt-8 p-6 bg-yellow-50 border border-yellow-200 rounded-2xl shadow-sm';
                         resultDiv.innerHTML = `
@@ -343,6 +352,7 @@
                             </div>
                         `;
                     } else {
+                        form.dataset.duplicateBlocked = 'false';
                         resultDiv.className =
                             'mt-8 p-6 bg-green-50 border border-green-200 rounded-2xl shadow-sm';
                         resultDiv.innerHTML = `
@@ -374,16 +384,34 @@
                 }
             });
         });
+
+        document.querySelectorAll('form').forEach(form => {
+            if (!form.querySelector('#check-duplicate-btn')) return;
+
+            form.addEventListener('input', () => {
+                form.dataset.duplicateBlocked = 'false';
+            });
+
+            form.addEventListener('submit', event => {
+                if (form.dataset.duplicateBlocked !== 'true') return;
+
+                event.preventDefault();
+                const resultDiv = form.querySelector('#duplicate-result');
+                resultDiv?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+                window.alert(
+                    'Laporan tidak dapat dibuat karena terdeteksi sebagai duplikat. Silakan periksa laporan yang mirip.'
+                    );
+            });
+        });
     </script>
 
     @if (auth()->user()?->hasRole('admin'))
-    <script>
-        // Real-time update sidebar badge for Customer Service chats
-        if (window.Echo) {
-            window.Echo.private('chat.admin')
-                .listen('.NewCustomerChatMessage', (e) => {
-                    // Refresh badge tanpa reload halaman
-                    fetch('{{ route("admin.customer-chats.index") }}', {
+        <script>
+            function refreshCustomerChatBadge() {
+                fetch('{{ route('admin.customer-chats.index') }}', {
                         headers: {
                             'X-Requested-With': 'XMLHttpRequest',
                             'Accept': 'text/html'
@@ -391,35 +419,72 @@
                     })
                     .then(res => res.text())
                     .then(html => {
-                        const parser = new DOMParser();
-                        const doc = parser.parseFromString(html, 'text/html');
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
                         const badge = doc.querySelector('span.bg-danger');
                         const currentBadge = document.querySelector('nav span.bg-danger');
-                        
-                        if (badge) {
-                            // Update badge di sidebar
-                            const text = badge.textContent.trim();
+                        const customerLink = document.querySelector('a[href$="customer-chats"]');
+
+                        if (badge && customerLink) {
                             if (currentBadge) {
-                                currentBadge.textContent = text;
+                                currentBadge.textContent = badge.textContent.trim();
                             } else {
-                                // Tambah badge baru jika belum ada
-                                const customerLink = document.querySelector('a[href$="customer-chats"]');
-                                if (customerLink) {
-                                    const newBadge = document.createElement('span');
-                                    newBadge.className = 'bg-danger text-white text-[10px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center';
-                                    newBadge.textContent = text;
-                                    customerLink.appendChild(newBadge);
-                                }
+                                const newBadge = document.createElement('span');
+                                newBadge.className = 'bg-danger text-white text-[10px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center';
+                                newBadge.textContent = badge.textContent.trim();
+                                customerLink.appendChild(newBadge);
                             }
                         } else if (currentBadge) {
-                            // Hapus badge jika tidak ada unread
                             currentBadge.remove();
                         }
                     })
                     .catch(() => {});
-                });
-        }
-    </script>
+            }
+
+            setInterval(refreshCustomerChatBadge, 5000);
+
+            // Real-time update sidebar badge for Customer Service chats
+            if (window.Echo) {
+                window.Echo.private('chat.admin')
+                    .listen('.new-customer-chat-message', (e) => {
+                        // Refresh badge tanpa reload halaman
+                        fetch('{{ route('admin.customer-chats.index') }}', {
+                                headers: {
+                                    'X-Requested-With': 'XMLHttpRequest',
+                                    'Accept': 'text/html'
+                                }
+                            })
+                            .then(res => res.text())
+                            .then(html => {
+                                const parser = new DOMParser();
+                                const doc = parser.parseFromString(html, 'text/html');
+                                const badge = doc.querySelector('span.bg-danger');
+                                const currentBadge = document.querySelector('nav span.bg-danger');
+
+                                if (badge) {
+                                    // Update badge di sidebar
+                                    const text = badge.textContent.trim();
+                                    if (currentBadge) {
+                                        currentBadge.textContent = text;
+                                    } else {
+                                        // Tambah badge baru jika belum ada
+                                        const customerLink = document.querySelector('a[href$="customer-chats"]');
+                                        if (customerLink) {
+                                            const newBadge = document.createElement('span');
+                                            newBadge.className =
+                                                'bg-danger text-white text-[10px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center';
+                                            newBadge.textContent = text;
+                                            customerLink.appendChild(newBadge);
+                                        }
+                                    }
+                                } else if (currentBadge) {
+                                    // Hapus badge jika tidak ada unread
+                                    currentBadge.remove();
+                                }
+                            })
+                            .catch(() => {});
+                    });
+            }
+        </script>
     @endif
 </body>
 
