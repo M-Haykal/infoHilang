@@ -96,6 +96,6 @@ class MissingStuffController extends Controller
 
     private function ensureOwner(BarangHilang $barangHilang): void
     {
-        abort_unless($barangHilang->user_id === Auth::id(), 403);
+        abort_unless(auth()->user()?->hasRole('admin') || $barangHilang->user_id === Auth::id(), 403);
     }
 }

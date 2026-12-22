@@ -199,6 +199,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/ditemukan', [ReportFoundController::class, 'index'])->name('found');
         Route::patch('/ditemukan/{id}/konfirmasi', [ReportFoundController::class, 'toggleConfirm'])
             ->name('report-found.confirm');
+        Route::post('/ditemukan/{laporanDitemukan}/report-hoax', [\App\Http\Controllers\Dashboard\ReportHoaxController::class, 'store'])
+            ->name('report-hoax.store');
     });
 
     Route::middleware(CheckRole::class.':admin')->prefix('admin')->group(function () {
@@ -211,6 +213,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/detail-laporan-barang/{slug}', [ReportController::class, 'showBarang'])->name('admin.report.detail.barang');
         Route::get('/detail-laporan-orang/{slug}', [ReportController::class, 'showOrang'])->name('admin.report.detail.orang');
         Route::get('/detail-laporan-hewan/{slug}', [ReportController::class, 'showHewan'])->name('admin.report.detail.hewan');
+        Route::get('/print-poster/orang/{orangHilang}', [MissingPersonController::class, 'printPdf'])->name('admin.print-poster.orang');
+        Route::get('/print-poster/barang/{barangHilang}', [MissingStuffController::class, 'printPdf'])->name('admin.print-poster.barang');
+        Route::get('/print-poster/hewan/{hewanHilang}', [MissingAnimalController::class, 'printPdf'])->name('admin.print-poster.hewan');
         
         // Route Manajemen User Admin
         Route::get('/user', [\App\Http\Controllers\Admin\ManageUserController::class, 'index'])->name('admin.user');
@@ -228,6 +233,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/customer-chats/{identifier}', [\App\Http\Controllers\Admin\CustomerChatController::class, 'show'])->name('admin.customer-chats.show');
         Route::post('/customer-chats/{identifier}/reply', [\App\Http\Controllers\Admin\CustomerChatController::class, 'reply'])->name('admin.customer-chats.reply');
         Route::get('/audit-logs', [\App\Http\Controllers\Admin\AuditLogController::class, 'index'])->name('admin.audit-logs');
+        Route::get('/report-hoaxes', [\App\Http\Controllers\Admin\ReportHoaxController::class, 'index'])->name('admin.report-hoaxes');
+        Route::patch('/report-hoaxes/{reportHoax}/review', [\App\Http\Controllers\Admin\ReportHoaxController::class, 'review'])->name('admin.report-hoaxes.review');
     });
 
     Route::middleware(CheckRole::class.':developer')->prefix('developer')->group(function () {

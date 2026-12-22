@@ -98,6 +98,20 @@
                 </button>
             </form>
             @endif
+
+            @auth
+                @if ($laporan->foundable?->user_id === auth()->id())
+                    <details class="w-full sm:w-auto">
+                        <summary class="cursor-pointer px-4 py-2.5 rounded-xl font-bold text-xs text-danger border border-danger/30">Laporkan Hoaks</summary>
+                        <form action="{{ route('report-hoax.store', $laporan) }}" method="POST" enctype="multipart/form-data" class="mt-3 space-y-2">
+                            @csrf
+                            <textarea name="reason" required minlength="10" maxlength="2000" placeholder="Jelaskan alasan laporan penemuan ini diduga hoaks" class="w-full border rounded-lg p-2 text-xs"></textarea>
+                            <input type="file" name="evidence" accept="image/*,.pdf" class="w-full text-xs">
+                            <button class="w-full px-4 py-2 rounded-lg bg-danger text-white text-xs font-bold">Kirim Laporan Hoaks</button>
+                        </form>
+                    </details>
+                @endif
+            @endauth
         </div>
 
     </div>

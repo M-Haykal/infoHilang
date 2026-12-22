@@ -1,4 +1,4 @@
-<div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+<div class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8" wire:poll.5s="refreshFoundReports">
     {{-- Breadcrumb --}}
     <nav class="flex mb-6 text-sm text-netral-500" aria-label="Breadcrumb">
         <ol class="flex items-center space-x-2">
@@ -146,7 +146,7 @@
                         </a>
 
                         {{-- Print PDF --}}
-                        <a href="" target="_blank" class="w-14 h-14 flex items-center justify-center bg-danger text-white rounded-2xl hover:shadow-lg transition-all active:scale-95">
+                        <a href="{{ auth()->user()?->hasRole('admin') ? ($data['type'] === 'Orang' ? route('admin.print-poster.orang', $data['raw']) : ($data['type'] === 'Hewan' ? route('admin.print-poster.hewan', $data['raw']) : route('admin.print-poster.barang', $data['raw']))) : ($data['type'] === 'Orang' ? route('form-orang-hilang.print-pdf', $data['raw']) : ($data['type'] === 'Hewan' ? route('form-hewan-hilang.print-pdf', $data['raw']) : route('form-barang-hilang.print-pdf', $data['raw']))) }}" target="_blank" rel="noopener" class="w-14 h-14 flex items-center justify-center bg-danger text-white rounded-2xl hover:shadow-lg transition-all active:scale-95">
                             <i class="fa-solid fa-file-pdf text-base"></i>
                         </a>
 
@@ -323,13 +323,17 @@
                                         </p>
                                         {{-- Action Buttons --}}
                                         <div class="border-t border-netral-50 flex flex-wrap items-center gap-2">
-                                            <a href="{{ $item->link_bukti }}" class="inline-flex items-center gap-1 px-2 py-1 {{ $item->is_confirmed ? 'bg-success hover:bg-success-dark' : 'bg-dark hover:bg-primary' }} text-white text-[10px] font-bold rounded-md transition-all">
+                                            <a href="{{ $item->link_bukti }}" @if($item->link_bukti !== '#') target="_blank" rel="noopener" @endif class="inline-flex items-center gap-1 px-2 py-1 {{ $item->is_confirmed ? 'bg-success hover:bg-success-dark' : 'bg-dark hover:bg-primary' }} text-white text-[10px] font-bold rounded-md transition-all {{ $item->link_bukti === '#' ? 'pointer-events-none opacity-50' : '' }}">
                                                 <i class="fa-solid fa-image"></i> Lihat Bukti
                                             </a>
 
-                                            <button class="px-2 py-1 bg-netral-100 text-netral-500 text-[10px] font-bold rounded-md hover:bg-danger hover:text-white transition-all">
-                                                <i class="fa-solid fa-flag"></i> Laporkan Hoax
-                                            </button>
+                                            @auth
+                                                @if ($data['raw']->user_id === auth()->id())
+                                                    <button type="button" onclick="reportFoundHoax(this)" data-url="{{ route('report-hoax.store', $item) }}" class="px-2 py-1 bg-netral-100 text-netral-500 text-[10px] font-bold rounded-md hover:bg-danger hover:text-white transition-all">
+                                                        <i class="fa-solid fa-flag"></i> Laporkan Hoax
+                                                    </button>
+                                                @endif
+                                            @endauth
                                         </div>
                                     </div>
                                 </div>
@@ -433,5 +437,33 @@
         @livewire('form-report-found')
     </div>
 
+    <script>
+        async function reportFoundHoax(button) {
+            const reason = window.prompt('Jelaskan alasan laporan penemuan ini diduga hoaks (minimal 10 karakter):');
+            if (!reason || reason.trim().length < 10) {
+                if (reason !== null) window.alert('Alasan harus diisi minimal 10 karakter.');
+                return;
+            }
+
+            button.disabled = true;
+            try {
+                const response = await fetch(button.dataset.url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ reason: reason.trim() })
+                });
+                const data = await response.json().catch(() => ({}));
+                window.alert(response.ok ? 'Laporan hoaks berhasil diajukan untuk ditinjau admin.' : (data.message || 'Laporan hoaks gagal diajukan.'));
+            } catch (error) {
+                window.alert('Laporan hoaks gagal dikirim. Silakan coba lagi.');
+            } finally {
+                button.disabled = false;
+            }
+        }
+    </script>
 
 </div>

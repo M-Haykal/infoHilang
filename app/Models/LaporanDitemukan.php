@@ -46,6 +46,14 @@ class LaporanDitemukan extends Model
         return $this->user?->name ?? 'Anonim';
     }
 
+    public function getLinkBuktiAttribute(): string
+    {
+        $bukti = $this->bukti_ditemukan;
+        $path = is_array($bukti) ? ($bukti[0] ?? null) : $bukti;
+
+        return $path ? asset('storage/' . $path) : '#';
+    }
+
     // protected static function boot()
     // {
     //     parent::boot();

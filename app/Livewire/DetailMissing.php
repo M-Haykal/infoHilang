@@ -125,6 +125,11 @@ class DetailMissing extends Component
             ->get();
     }
 
+    public function refreshFoundReports(): void
+    {
+        $this->handleNewReport();
+    }
+
     public function render()
     {
         return view('livewire.detail-missing')

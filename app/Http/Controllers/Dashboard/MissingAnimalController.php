@@ -154,6 +154,6 @@ class MissingAnimalController extends Controller
 
     private function ensureOwner(HewanHilang $hewanHilang): void
     {
-        abort_unless($hewanHilang->user_id === Auth::id(), 403);
+        abort_unless(auth()->user()?->hasRole('admin') || $hewanHilang->user_id === Auth::id(), 403);
     }
 }

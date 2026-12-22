@@ -85,6 +85,11 @@
                                         'label' => 'Audit Log',
                                     ],
                                     [
+                                        'route' => 'admin.report-hoaxes',
+                                        'icon' => 'fa-solid fa-triangle-exclamation',
+                                        'label' => 'Report Hoaks',
+                                    ],
+                                    [
                                         'route' => 'admin.settings',
                                         'icon' => 'fa-solid fa-gear',
                                         'label' => 'Pengaturan Sistem',

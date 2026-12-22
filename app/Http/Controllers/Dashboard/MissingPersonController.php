@@ -111,6 +111,6 @@ class MissingPersonController extends Controller
 
     private function ensureOwner(OrangHilang $orangHilang): void
     {
-        abort_unless($orangHilang->user_id === Auth::id(), 403);
+        abort_unless(auth()->user()?->hasRole('admin') || $orangHilang->user_id === Auth::id(), 403);
     }
 }

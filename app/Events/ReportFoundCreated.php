@@ -6,11 +6,11 @@ use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PresenceChannel;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class ReportFoundCreated implements ShouldBroadcast
+class ReportFoundCreated implements ShouldBroadcastNow
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
@@ -32,5 +32,14 @@ class ReportFoundCreated implements ShouldBroadcast
     public function broadcastAs()
     {
         return 'report.created';
+    }
+
+    public function broadcastWith(): array
+    {
+        return [
+            'id' => $this->report->id,
+            'foundable_id' => $this->report->foundable_id,
+            'foundable_type' => $this->report->foundable_type,
+        ];
     }
 }
